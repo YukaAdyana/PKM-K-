@@ -8,9 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run src server",
     "start": "node --env-file-if-exists=.env --import tsx server/index.ts",
-    "seed:admin": "node --env-file-if-exists=.env --import tsx server/seed.ts"
+    "seed:admin": "node --env-file-if-exists=.env --import tsx server/seed.ts",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -1,35 +1,52 @@
 # STUDYMATE · Prototipe PKM-K 2026
 
-STUDYMATE membantu mahasiswa Universitas Muhammadiyah Surakarta mencari mentor dan rekan belajar. Prototipe Tahap 1 memakai React, Vite, TypeScript, Tailwind CSS, React Router, dan ikon Lucide.
+STUDYMATE membantu mahasiswa UMS mencari mentor dan rekan belajar. Tahap 1.5 menyediakan ruang mahasiswa, mentor, dan admin dengan sesi dan pemeriksaan izin di server.
 
-## Menjalankan di komputer
+## Menjalankan dan mencoba akun demo
 
-1. Gunakan Node.js 22.12+ atau versi aktif yang didukung oleh Vite.
-2. Di folder proyek, jalankan `npm ci` lalu `npm run dev`.
-3. Buka alamat Local yang tercetak di terminal. Pilih **Coba demo** untuk masuk dengan profil contoh. Untuk mencoba pendaftaran, gunakan alamat contoh seperti `tester@student.ums.ac.id` dan kata sandi khusus demo.
+Gunakan Node.js 22.12+ atau versi aktif yang didukung Vite.
+
+```sh
+npm ci
+npm run dev
+```
+
+Buka URL Local yang dicetak Vite. `npm run dev` menyalakan antarmuka dan API dalam mode development. **AKUN DEMO** masuk langsung tanpa kata sandi dan hanya tersedia dalam mode ini.
+
+| Peran | Halaman masuk | Yang bisa dicoba |
+| --- | --- | --- |
+| Mahasiswa | `/masuk` | Match AI, cari teman, ajukan sesi, forum, dan paket |
+| Mentor | `/mentor/masuk` | Tanggapi pengajuan, atur slot, edit profil, dan lihat ulasan |
+| Admin | `/admin/masuk` | Verifikasi, pengguna, moderasi, transaksi, bobot, metrik, dan log |
+
+Untuk mencoba sesi lintas peran, buka dua profil browser terpisah karena setiap profil browser memakai satu cookie pengguna. Masuk sebagai **Mahasiswa Demo** dan ajukan sesi dengan **Alya Putri**. Di profil browser kedua, masuk sebagai **Mentor Demo** untuk menerima, menolak, atau mengusulkan jadwal baru. Setelah selesai, kembali ke **Riwayat** pada akun mahasiswa untuk memberi penilaian. Mentor contoh lain yang tidak memiliki akun menyediakan respons simulasi di layar mahasiswa.
+
+Untuk mencoba verifikasi, daftar di `/mentor/daftar` dengan alamat kampus contoh dan dokumen contoh. Gunakan akun admin di profil browser terpisah untuk membuka antrean dan mengambil keputusan. Kembali ke halaman verifikasi mentor dan pilih **Periksa status**. Mentor yang disetujui dapat mengatur ketersediaan mingguan.
+
+## Seed admin dan mode produksi
+
+1. Salin `.env.example` ke `.env` dan isi `STUDYMATE_ADMIN_EMAIL` serta `STUDYMATE_ADMIN_PASSWORD`. Kata sandi minimal 12 karakter dan maksimal 72 byte.
+2. Saat server berhenti, jalankan `npm run seed:admin` untuk membuat admin pada penyimpanan produksi. Gunakan `npm run seed:admin -- --dev` untuk penyimpanan development. Seed tidak menimpa akun yang sudah dibuat.
+3. Untuk menjalankan hasil build, jalankan `npm run build` lalu `npm start` dengan `NODE_ENV=production` atau tanpa variabel tersebut. Server mendengarkan di `127.0.0.1:8787` secara default dan menyajikan antarmuka dari `dist`. Untuk akses nonlokal, sajikan lewat HTTPS karena cookie produksi memakai atribut Secure.
+
+`API_PORT` mengatur port server. `STUDYMATE_SESSION_MINUTES` mengatur kedaluwarsa sesi, default 240 menit. Penyimpanan default adalah `.data/development.json` dan `.data/production.json`. Gunakan `STUDYMATE_DB_PATH` bila memerlukan lokasi lain. Simpan berkas data di luar direktori publik.
+
+## Pengujian
 
 ```sh
 npm test
 npm run lint
 npm run build
+npx playwright install chromium
+npm run test:browser
 ```
 
-## Alur demo
+Tes browser memakai port 5180 dan API 8790 dengan berkas data sementara. Untuk menggunakan Google Chrome yang sudah terpasang, tetapkan `STUDYMATE_CHROME=1` saat menjalankan tes browser.
 
-1. Daftar, setujui penggunaan data, lalu isi tiga langkah profil. Akses demo menyediakan profil yang sudah terisi.
-2. Buka dasbor, pilih **Pakai contoh**, lalu **Pahami kebutuhan**. Periksa kriteria dan pilih **Cari rekomendasi**. Beri umpan balik Ya atau Tidak pada salah satu kartu.
-3. Buka **Cari teman belajar** untuk mencoba filter mata kuliah, jadwal, serta lintas program studi bagi mentor atau rekan belajar.
-4. Buka profil seseorang dan ajukan sesi pada tanggal dan jam yang akan datang. Di **Sesi saya**, coba simulasi terima atau tolak. Setelah diterima, tandai selesai dan beri penilaian.
+## Perilaku dan batas prototipe
 
-## Cara pencocokan bekerja
-
-- `src/domain.ts` memuat katalog contoh dan parser kata kunci. `src/service.ts` menyediakan antarmuka `NeedParser` untuk adapter endpoint server di tahap berikutnya. Mock dan fallback berjalan di browser tanpa API key atau pengiriman teks kebutuhan ke penyedia AI.
-- `src/matching.ts` menyaring mentor terverifikasi serta mata kuliah dan format yang diminta. Fungsi murni menghitung skor dari mata kuliah (35), jadwal (25), tingkat kemampuan (15), prodi (10), dan rating (15). Nilai dinormalisasi berdasarkan kriteria yang tersedia. Jika skor sama, ID mentor menentukan urutan. Bobot ini sementara dan dapat diedit di konstanta `weights`.
-- Topik dan urgensi ditampilkan untuk diperiksa pengguna. Skor memakai lima komponen berbobot di atas. Jumlah hasil dapat kurang dari tiga bila katalog memiliki sedikit kandidat yang memenuhi kriteria.
-- Setiap rekomendasi yang ditampilkan dicatat dengan ID mentor dan skor. Jawaban Ya/Tidak memperbarui catatan tersebut. Profil, sesi, dan catatan dipisahkan per akun lokal.
-
-## Batas prototipe
-
-Email divalidasi berdasarkan format. Verifikasi kepemilikan email dan status mahasiswa membutuhkan integrasi kampus. Data dan hash PBKDF2 dengan salt tersimpan di browser, sedangkan status masuk tersimpan di tab. Pembatasan rute dan pemisahan data lokal mendukung simulasi. Penggunaan produksi membutuhkan backend dan penegakan akses di server.
-
-Respons mentor, rating katalog, dan identitas mentor/rekan adalah contoh. Harga Premium Rp20.000 per bulan adalah asumsi uji harga. Tahap 2 mencakup forum, alur mentor, halaman paket dan pengajuan Premium, panel admin beserta metrik, kuesioner, transaksi manual, pengaturan bobot, serta endpoint LLM.
+- Endpoint di server memeriksa peran dari cookie sesi serta kepemilikan sesi, profil, atau umpan balik yang diminta. Login memakai bcrypt, batas percobaan per IP dan akun, serta penguncian 15 menit. Sesi dan pembatas percobaan tersimpan di memori dan kembali kosong ketika proses dimulai ulang. Penyimpanan berbasis berkas ini ditujukan untuk satu proses server.
+- Akun dan hash dari Tahap 1 yang tersimpan di browser tidak dimigrasi. Pendaftaran memeriksa format email kampus. Admin meninjau bukti mentor secara manual. Gunakan alamat dan berkas contoh untuk pengujian.
+- Parser kata kunci berjalan lokal tanpa API key. Server menghitung skor dari mentor yang disetujui, jadwal, level, prodi, dan rating, lalu menyimpan jawaban atas rekomendasi. Admin dapat mengubah bobot total 100 poin. Katalog mentor dan rekan contoh bawaan tersedia di development.
+- Dashboard admin menghitung aktivitas yang tercatat. Pengguna kembali berarti masuk pada hari WIB berbeda. Metrik sesi, rating, dan relevansi mengecualikan pasangan yang melibatkan akun atau katalog demo. Nilai tanpa data tampil sebagai 0 dengan jumlah respons jika tersedia.
+- Kuesioner muncul setelah pendaftaran, pencarian yang menghasilkan rekomendasi, dan pengajuan sesi. Harga Rp20.000 per bulan adalah asumsi uji. Upgrade dicatat sebagai permintaan, dan status pembayaran dikelola manual oleh admin.

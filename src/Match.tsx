@@ -13,8 +13,7 @@ import {
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Need, Person } from './domain'
-import { wibDate, type MatchResult, type Session } from './models'
-import { isUpcoming } from './Sessions'
+import { isUpcoming, wibDate, type MatchResult, type Session } from './models'
 import { SurveyPrompt } from './Community'
 import { Empty, LoadState } from './Workspace'
 import {
@@ -24,7 +23,9 @@ import {
   service,
   slots,
   subjects,
-  api, errorText, useData,
+  api,
+  errorText,
+  useData,
   type User,
 } from './service'
 import { Avatar, Field, Heading, PersonCard, Select } from './ui'
@@ -51,8 +52,12 @@ export function Dashboard({
   const sessions = useData<Session[]>('/mentee/sessions')
   const top = useData<Omit<MatchResult, 'log'>[]>('/mentee/top')
   const sessionList = sessions.data ?? []
-  const upcoming = sessionList.filter(isUpcoming).sort((a,b) => (a.date + a.time).localeCompare(b.date + b.time))
-  const notifications = sessionList.filter(item => item.status !== 'menunggu' || item.proposal).slice(0,3)
+  const upcoming = sessionList
+    .filter(isUpcoming)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const notifications = sessionList
+    .filter((item) => item.status !== 'menunggu' || item.proposal)
+    .slice(0, 3)
   const profile = user.profile
   const program = profile?.program
   function update(parts: Partial<Need>) {
@@ -91,17 +96,32 @@ export function Dashboard({
     try {
       const ranked = await api<MatchResult[]>('/mentee/match', 'POST', need)
       setResults(ranked)
-      setNotice(ranked.length ? ranked.length + ' rekomendasi ditemukan.' : 'Belum ada mentor sesuai kriteria.')
-    } catch (error) { setError(errorText(error)) }
-    finally { setFinding(false) }
+      setNotice(
+        ranked.length
+          ? ranked.length + ' rekomendasi ditemukan.'
+          : 'Belum ada mentor sesuai kriteria.',
+      )
+    } catch (error) {
+      setError(errorText(error))
+    } finally {
+      setFinding(false)
+    }
   }
   async function answer(id: string, relevant: boolean) {
     setError('')
     try {
       await api('/mentee/match/' + id, 'PATCH', { relevant })
-      setResults(previous => previous?.map(result => result.log.id === id ? { ...result, log: { ...result.log, relevant } } : result))
+      setResults((previous) =>
+        previous?.map((result) =>
+          result.log.id === id
+            ? { ...result, log: { ...result.log, relevant } }
+            : result,
+        ),
+      )
       setNotice('Masukan disimpan.')
-    } catch (error) { setError(errorText(error)) }
+    } catch (error) {
+      setError(errorText(error))
+    }
   }
 
   return (
@@ -112,12 +132,21 @@ export function Dashboard({
       {!user.toured && (
         <Tour
           onFinish={async () => {
-            try { refresh(await api<User>('/mentee/profile', 'PATCH', { toured: true })) }
-            catch (error) { setError(errorText(error)) }
+            try {
+              refresh(
+                await api<User>('/mentee/profile', 'PATCH', { toured: true }),
+              )
+            } catch (error) {
+              setError(errorText(error))
+            }
           }}
         />
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <section className="card match-panel">
         <div className="cluster">
           <span className="tile lilac">
@@ -242,7 +271,7 @@ export function Dashboard({
           </div>
           <div>
             <button className="btn orange" type="submit" disabled={finding}>
-              <Search size={19} /> Cari rekomendasi
+              <Search size={19} /> {finding ? 'Mencari…' : 'Cari rekomendasi'}
             </button>
           </div>
         </form>
@@ -309,20 +338,62 @@ export function Dashboard({
         </section>
       )}
       {!!results?.length && <SurveyPrompt task="match" />}
-      {!results && <section className="stack">
-        <h2>Rekomendasi teratas</h2>
-        <LoadState {...top} retry={top.reload}>
-          {top.data?.length ? <div className="results-grid">{top.data.map(item => <PersonCard key={item.person.id} {...item} ownProgram={program} />)}</div> : <Empty>Belum ada mentor yang cocok dengan profilmu.</Empty>}
-        </LoadState>
-      </section>}
+      {!results && (
+        <section className="stack">
+          <h2>Rekomendasi teratas</h2>
+          <LoadState {...top} retry={top.reload}>
+            {top.data?.length ? (
+              <div className="results-grid">
+                {top.data.map((item) => (
+                  <PersonCard
+                    key={item.person.id}
+                    {...item}
+                    ownProgram={program}
+                  />
+                ))}
+              </div>
+            ) : (
+              <Empty>Belum ada mentor yang cocok dengan profilmu.</Empty>
+            )}
+          </LoadState>
+        </section>
+      )}
       <div className="grid-two">
-        <section className="card form-panel stack"><h2>Sesi mendatang</h2><LoadState {...sessions} retry={sessions.reload}>
-          {upcoming.length ? upcoming.slice(0,3).map(item => <p key={item.id}><strong>{item.subject}</strong> · {item.date} · {item.time} WIB</p>) : <p className="muted">Belum ada sesi mendatang.</p>}
-          <Link to="/app/sesi" className="text-link">Lihat sesi saya <ArrowRight size={16} /></Link>
-        </LoadState></section>
-        <section className="card form-panel stack"><h2>Notifikasi</h2><LoadState {...sessions} retry={sessions.reload}>
-          {notifications.length ? notifications.map(item => <p key={item.id}><strong>{item.subject}</strong> · {item.proposal ? "Ada usulan jadwal baru" : "Sesi " + item.status}</p>) : <p className="muted">Belum ada pembaruan sesi.</p>}
-        </LoadState></section>
+        <section className="card form-panel stack">
+          <h2>Sesi mendatang</h2>
+          <LoadState {...sessions} retry={sessions.reload}>
+            {upcoming.length ? (
+              upcoming.slice(0, 3).map((item) => (
+                <p key={item.id}>
+                  <strong>{item.subject}</strong> · {item.date} · {item.time}{' '}
+                  WIB
+                </p>
+              ))
+            ) : (
+              <p className="muted">Belum ada sesi mendatang.</p>
+            )}
+            <Link to="/app/sesi" className="text-link">
+              Lihat sesi saya <ArrowRight size={16} />
+            </Link>
+          </LoadState>
+        </section>
+        <section className="card form-panel stack">
+          <h2>Notifikasi</h2>
+          <LoadState {...sessions} retry={sessions.reload}>
+            {notifications.length ? (
+              notifications.map((item) => (
+                <p key={item.id}>
+                  <strong>{item.subject}</strong> ·{' '}
+                  {item.proposal
+                    ? 'Ada usulan jadwal baru'
+                    : 'Sesi ' + item.status}
+                </p>
+              ))
+            ) : (
+              <p className="muted">Belum ada pembaruan sesi.</p>
+            )}
+          </LoadState>
+        </section>
       </div>
     </div>
   )
@@ -337,21 +408,16 @@ export function Directory({ user }: { user: User }) {
   const [cross, setCross] = useState(false)
   const directory = useData<Person[]>('/mentee/people')
   const people = (directory.data ?? []).filter(
-      (person) =>
-        person.role === role &&
-        (!subject || person.subjects.includes(subject)) &&
-        (!program || person.program === program) &&
-        (!slot || person.slots.includes(slot)) &&
-        (!cross || person.program !== user.profile?.program) &&
-        [
-          person.name,
-          person.program,
-          ...person.subjects,
-          ...person.topics,
-        ].some((value) =>
-          value.toLowerCase().includes(query.trim().toLowerCase()),
-        ),
-    )
+    (person) =>
+      person.role === role &&
+      (!subject || person.subjects.includes(subject)) &&
+      (!program || person.program === program) &&
+      (!slot || person.slots.includes(slot)) &&
+      (!cross || person.program !== user.profile?.program) &&
+      [person.name, person.program, ...person.subjects, ...person.topics].some(
+        (value) => value.toLowerCase().includes(query.trim().toLowerCase()),
+      ),
+  )
   function reset() {
     setSubject('')
     setProgram('')
@@ -435,29 +501,29 @@ export function Directory({ user }: { user: User }) {
         </div>
       </section>
       <LoadState {...directory} retry={directory.reload}>
-      <p role="status" className="muted">
-        {people.length} {role === 'mentor' ? 'mentor' : 'rekan belajar'} · Data
-        contoh
-      </p>
-      {people.length > 0 ? (
-        <div className="results-grid">
-          {people.map((person) => (
-            <PersonCard
-              key={person.id}
-              person={person}
-              ownProgram={user.profile?.program}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="card empty">
-          <Search size={28} />
-          <h3>Belum ada hasil yang cocok</h3>
-          <button type="button" onClick={reset} className="btn outline">
-            Reset filter
-          </button>
-        </div>
-      )}
+        <p role="status" className="muted">
+          {people.length} {role === 'mentor' ? 'mentor' : 'rekan belajar'} ·
+          Data contoh
+        </p>
+        {people.length > 0 ? (
+          <div className="results-grid">
+            {people.map((person) => (
+              <PersonCard
+                key={person.id}
+                person={person}
+                ownProgram={user.profile?.program}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="card empty">
+            <Search size={28} />
+            <h3>Belum ada hasil yang cocok</h3>
+            <button type="button" onClick={reset} className="btn outline">
+              Reset filter
+            </button>
+          </div>
+        )}
       </LoadState>
     </div>
   )
@@ -467,7 +533,8 @@ export function PersonProfile({ user }: { user: User }) {
   const { id } = useParams()
   const request = useData<Person[]>('/mentee/people')
   const person = request.data?.find((item) => item.id === id)
-  if (request.loading || request.error) return <LoadState {...request} retry={request.reload} />
+  if (request.loading || request.error)
+    return <LoadState {...request} retry={request.reload} />
   return person ? (
     <PersonDetails key={person.id} person={person} user={user} />
   ) : (
@@ -480,13 +547,7 @@ export function PersonProfile({ user }: { user: User }) {
   )
 }
 
-function PersonDetails({
-  person,
-  user,
-}: {
-  person: Person
-  user: User
-}) {
+function PersonDetails({ person, user }: { person: Person; user: User }) {
   const navigate = useNavigate()
   const [subject, setSubject] = useState(person.subjects[0])
   const [mode, setMode] = useState(person.modes[0])
@@ -494,7 +555,9 @@ function PersonDetails({
   const [time, setTime] = useState('')
   const [error, setError] = useState('')
   const [booking, setBooking] = useState(false)
-  const schedule = useData<string[]>(date ? '/mentee/people/' + person.id + '/slots?date=' + date : null)
+  const schedule = useData<string[]>(
+    date ? '/mentee/people/' + person.id + '/slots?date=' + date : null,
+  )
   async function book(event: FormEvent) {
     event.preventDefault()
     if (new Date(`${date}T${time}:00+07:00`).getTime() <= Date.now()) {
@@ -503,13 +566,21 @@ function PersonDetails({
     }
     setBooking(true)
     try {
-      await api('/mentee/sessions', 'POST', { personId: person.id, subject, mode, date, time })
+      await api('/mentee/sessions', 'POST', {
+        personId: person.id,
+        subject,
+        mode,
+        date,
+        time,
+      })
       navigate('/app/sesi', { state: { booked: true } })
     } catch (error) {
       setError(
         error instanceof Error ? error.message : 'Sesi belum bisa diajukan.',
       )
-    } finally { setBooking(false) }
+    } finally {
+      setBooking(false)
+    }
   }
   return (
     <div className="stack app-stack">
@@ -588,13 +659,17 @@ function PersonDetails({
                 setError('')
               }}
               options={schedule.data ?? []}
-              placeholder={schedule.loading ? "Memuat jam…" : "Pilih jam"}
+              placeholder={schedule.loading ? 'Memuat jam…' : 'Pilih jam'}
               required
             />
           </Field>
         </div>
-        {schedule.error && <LoadState error={schedule.error} retry={schedule.reload} />}
-        {date && schedule.data?.length === 0 && <p className="muted">Belum ada jam tersedia pada tanggal ini.</p>}
+        {schedule.error && (
+          <LoadState error={schedule.error} retry={schedule.reload} />
+        )}
+        {date && schedule.data?.length === 0 && (
+          <p className="muted">Belum ada jam tersedia pada tanggal ini.</p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

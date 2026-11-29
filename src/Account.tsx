@@ -1,7 +1,23 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Compass, Sparkles, UsersRound } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Compass,
+  Sparkles,
+  UsersRound,
+} from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { levels, programs, api, errorText, slots, subjects, type Profile, type User } from './service'
+import {
+  levels,
+  programs,
+  api,
+  errorText,
+  slots,
+  subjects,
+  type Profile,
+  type User,
+} from './service'
 import { Choices, Field, Heading, Select } from './ui'
 import { SurveyPrompt } from './Community'
 
@@ -53,8 +69,11 @@ export function ProfilePage({
     try {
       refresh(await api<User>('/mentee/profile', 'PATCH', { profile: draft }))
       navigate('/app')
-    } catch (error) { setError(errorText(error)) }
-    finally { setSaving(false) }
+    } catch (error) {
+      setError(errorText(error))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -65,7 +84,7 @@ export function ProfilePage({
       >
         Isi preferensimu supaya rekomendasi lebih relevan.
       </Heading>
-      {location.state?.registered && <SurveyPrompt task='register' />}
+      {location.state?.registered && <SurveyPrompt task="register" />}
       <form onSubmit={submit} className="card form-panel profile-panel">
         <ol className="profile-steps">
           {stepLabels.map((label, index) => (
