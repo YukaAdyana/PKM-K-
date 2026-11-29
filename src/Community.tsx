@@ -28,11 +28,7 @@ export function SurveyPrompt({ task }: { task: SurveyTask }) {
   }
   if (closed) return null
   if (action.message)
-    return (
-      <p className="note" role="status">
-        {action.message}
-      </p>
-    )
+    return <ActionMessage message={action.message} />
   return (
     <details className="faq survey-prompt">
       <summary>Kuesioner singkat · {taskLabels[task]}</summary>

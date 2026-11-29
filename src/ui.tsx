@@ -6,9 +6,10 @@ import {
   GraduationCap,
   Star,
 } from 'lucide-react'
-import { cloneElement, useId, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, useId, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Person } from './domain'
+import { useCountUp } from './motion'
 
 export function Brand() {
   return (
@@ -119,21 +120,62 @@ export function Avatar({ person }: { person: Person }) {
   )
 }
 
+export function MotionDots() {
+  return (
+    <span className="motion-dots" aria-hidden="true">
+      <span /><span /><span />
+    </span>
+  )
+}
+
+export function CountedValue({ value, current, unit = '' }: {
+  value: number
+  current: number
+  unit?: string
+}) {
+  return (
+    <span className="motion-value">
+      <span className={current !== value ? 'motion-space' : undefined}>
+        {value.toLocaleString('id-ID')}{unit}
+      </span>
+      {current !== value && (
+        <span className="motion-counter" aria-hidden="true">
+          {current.toLocaleString('id-ID')}{unit}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function MatchScore({ score }: { score: number }) {
+  const { ref, progress } = useCountUp<HTMLElement>(score)
+  return (
+    <strong ref={ref}>
+      <CountedValue value={score} current={Math.round(score * (progress ?? 1))} unit="% cocok" />
+    </strong>
+  )
+}
+
 export function PersonCard({
   person,
   ownProgram,
   score,
   reasons,
+  entranceDelay,
   children,
 }: {
   person: Person
   ownProgram?: string
   score?: number
   reasons?: string[]
+  entranceDelay?: number
   children?: ReactNode
 }) {
   return (
-    <article className="card person-card">
+    <article
+      className="card person-card"
+      style={entranceDelay === undefined ? undefined : { '--result-delay': `${entranceDelay}ms` } as CSSProperties}
+    >
       <div className="spread align-start">
         <Avatar person={person} />
         <span className="pill demo">Contoh</span>
@@ -169,7 +211,7 @@ export function PersonCard({
       </p>
       {score !== undefined && (
         <div className="match-reasons">
-          <strong>{score}% cocok</strong>
+          <MatchScore score={score} />
           <h4>Kenapa cocok?</h4>
           {reasons?.length ? (
             <ul>

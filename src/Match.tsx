@@ -15,7 +15,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Need, Person } from './domain'
 import { isUpcoming, wibDate, type MatchResult, type Session } from './models'
 import { SurveyPrompt } from './Community'
-import { Empty, LoadState } from './Workspace'
+import { ActionMessage, Empty, LoadState } from './Workspace'
+import { useLoopPlayback } from './motion'
 import {
   levels,
   modes,
@@ -28,7 +29,7 @@ import {
   useData,
   type User,
 } from './service'
-import { Avatar, Field, Heading, PersonCard, Select } from './ui'
+import { Avatar, Field, Heading, MotionDots, PersonCard, Select } from './ui'
 import { Tour } from './Account'
 
 const example =
@@ -49,6 +50,7 @@ export function Dashboard({
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [finding, setFinding] = useState(false)
+  const readPlayback = useLoopPlayback<HTMLButtonElement>(pending)
   const sessions = useData<Session[]>('/mentee/sessions')
   const top = useData<Omit<MatchResult, 'log'>[]>('/mentee/top')
   const sessionList = sessions.data ?? []
@@ -142,11 +144,7 @@ export function Dashboard({
           }}
         />
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <ActionMessage error={error} />
       <section className="card match-panel">
         <div className="cluster">
           <span className="tile lilac">
@@ -179,8 +177,22 @@ export function Dashboard({
             />
           </Field>
           <div className="cluster">
-            <button className="btn primary" disabled={pending}>
-              {pending ? 'Membaca…' : 'Pahami kebutuhan'} <Sparkles size={18} />
+            <button
+              className="btn primary"
+              disabled={pending}
+              ref={readPlayback.ref}
+              data-loop-playing={readPlayback.playing}
+            >
+              <span className="match-read-content">
+                <span className="match-read-label" data-reading={pending} aria-hidden={pending || undefined}>
+                  Pahami kebutuhan <Sparkles size={18} />
+                </span>
+                {pending && (
+                  <span className="match-read-label match-reading">
+                    Membaca… <MotionDots />
+                  </span>
+                )}
+              </span>
             </button>
             <button
               type="button"
@@ -297,14 +309,15 @@ export function Dashboard({
               </Link>
             </div>
           )}
-          <div className="results-grid">
-            {results.map(({ person, score, reasons, log }) => (
+          <div className="results-grid match-results">
+            {results.map(({ person, score, reasons, log }, index) => (
               <PersonCard
                 key={log.id}
                 person={person}
                 ownProgram={program}
                 score={score}
                 reasons={reasons}
+                entranceDelay={index * 100}
               >
                 <div className="feedback">
                   <p>Apakah rekomendasi ini sesuai?</p>
@@ -343,12 +356,13 @@ export function Dashboard({
           <h2>Rekomendasi teratas</h2>
           <LoadState {...top} retry={top.reload}>
             {top.data?.length ? (
-              <div className="results-grid">
-                {top.data.map((item) => (
+              <div className="results-grid match-results">
+                {top.data.map((item, index) => (
                   <PersonCard
                     key={item.person.id}
                     {...item}
                     ownProgram={program}
+                    entranceDelay={index * 100}
                   />
                 ))}
               </div>
@@ -670,11 +684,7 @@ function PersonDetails({ person, user }: { person: Person; user: User }) {
         {date && schedule.data?.length === 0 && (
           <p className="muted">Belum ada jam tersedia pada tanggal ini.</p>
         )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <ActionMessage error={error} />
         <div>
           <button className="btn primary" disabled={booking || !time}>
             <CalendarDays size={18} /> Ajukan sesi

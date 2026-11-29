@@ -8,7 +8,7 @@ import {
   Star,
   UsersRound,
 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import type { MatchWeights } from './matching'
 import {
   taskLabels,
@@ -23,7 +23,8 @@ import {
   type Transaction,
 } from './models'
 import { api, useAction, useData } from './service'
-import { Field, Heading } from './ui'
+import { useCountUp } from './motion'
+import { CountedValue, Field, Heading } from './ui'
 import { ActionMessage, Empty, Example, LoadState } from './Workspace'
 
 const endpoint = '/admin'
@@ -34,6 +35,52 @@ const dateTime = (date: string) =>
     timeStyle: 'short',
     timeZone: 'Asia/Jakarta',
   }).format(new Date(date)) + ' WIB'
+
+function MetricCard({ label, value, note, unit, target, icon: Icon }: {
+  label: string
+  value: number
+  note: string
+  unit?: string
+  target?: number
+  icon: typeof Activity
+}) {
+  const { ref, progress } = useCountUp<HTMLElement>(value)
+  const precision = Number.isInteger(value) ? 1 : 10
+  const current = Math.round(value * (progress ?? 1) * precision) / precision
+
+  return (
+    <article className="card stat" ref={ref}>
+      <span className="tile">
+        <Icon size={22} />
+      </span>
+      <p>{label}</p>
+      <strong><CountedValue value={value} current={current} unit={unit} /></strong>
+      {target && (
+        <div className="stack progress-box">
+          <div className="metric-progress" data-filling={progress !== null}>
+            <progress
+              aria-label={'Progres ' + label}
+              value={Math.min(value, target)}
+              max={target}
+            />
+            {progress !== null && (
+              <span
+                className="metric-progress-fill"
+                aria-hidden="true"
+                style={{
+                  '--fill': Math.min(value / target, 1),
+                  scale: `${progress} 1`,
+                } as CSSProperties}
+              />
+            )}
+          </div>
+          <small>Target {target}{unit}</small>
+        </div>
+      )}
+      <small className="muted">{note}</small>
+    </article>
+  )
+}
 
 export function AdminDashboard() {
   const request = useData<Metrics>(endpoint + '/metrics')
@@ -92,31 +139,8 @@ export function AdminDashboard() {
       </Heading>
       <LoadState {...request} retry={request.reload}>
         <div className="stats-grid metric-grid">
-          {items.map(({ label, value, note, unit, target, icon: Icon }) => (
-            <article className="card stat" key={label}>
-              <span className="tile">
-                <Icon size={22} />
-              </span>
-              <p>{label}</p>
-              <strong>
-                {value.toLocaleString('id-ID')}
-                {unit}
-              </strong>
-              {target && (
-                <div className="stack progress-box">
-                  <progress
-                    aria-label={'Progres ' + label}
-                    value={Math.min(value, target)}
-                    max={target}
-                  />
-                  <small>
-                    Target {target}
-                    {unit}
-                  </small>
-                </div>
-              )}
-              <small className="muted">{note}</small>
-            </article>
+          {items.map((item) => (
+            <MetricCard key={item.label} {...item} />
           ))}
         </div>
       </LoadState>

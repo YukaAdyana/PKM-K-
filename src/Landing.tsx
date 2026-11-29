@@ -18,9 +18,13 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { Brand } from './ui'
+import { Brand, CountedValue, MotionDots } from './ui'
+import { useHeroSequence } from './useHeroSequence'
+import { useReveal } from './useReveal'
+
+const revealDelay = (index: number) => ({ '--reveal-delay': `${index * 80}ms` }) as CSSProperties
 
 const steps = [
   ['Daftar', 'Pakai email mahasiswa UMS.', UserRoundPlus],
@@ -88,9 +92,18 @@ const questions = [
   ],
 ]
 
+const previewMessage = 'Besok kuis Basis Data, bisa belajar JOIN malam ini?'
+
 function HeroPreview() {
+  const sequence = useHeroSequence(previewMessage.length)
   return (
-    <div className="hero-preview" aria-label="Contoh rekomendasi Match AI">
+    <div
+      ref={sequence.ref}
+      className="hero-preview"
+      aria-label="Contoh rekomendasi Match AI"
+      data-phase={sequence.phase}
+      data-playing={sequence.playing}
+    >
       <div className="preview-orbit orbit-one" />
       <div className="preview-orbit orbit-two" />
       <span className="preview-spark spark-one">
@@ -109,37 +122,63 @@ function HeroPreview() {
         </div>
         <div className="preview-message">
           <MessageCircle size={17} />
-          <span>Besok kuis Basis Data, bisa belajar JOIN malam ini?</span>
+          <span className="preview-type">
+            <span data-typing={sequence.typing}>{previewMessage}</span>
+            {sequence.typing && (
+              <span className="preview-typed" aria-hidden="true">
+                {previewMessage.slice(0, sequence.letters)}
+                <span className="preview-caret" />
+                <span className="preview-remainder" data-remainder={previewMessage.slice(sequence.letters)} />
+              </span>
+            )}
+          </span>
         </div>
-        <div className="preview-result">
-          <span className="avatar avatar-m1" aria-hidden="true">
-            AP
-          </span>
-          <div>
-            <strong>Alya Putri</strong>
-            <small>
-              <BadgeCheck size={13} /> Mentor · Informatika
-            </small>
+        <div className="preview-answer">
+          {sequence.processing && (
+            <MotionDots />
+          )}
+          <div className="preview-result" data-shown={sequence.result}>
+            <span className="avatar avatar-m1" aria-hidden="true">
+              AP
+            </span>
+            <div>
+              <strong>Alya Putri</strong>
+              <small>
+                <BadgeCheck size={13} /> Mentor · Informatika
+              </small>
+            </div>
+            <span className="preview-score">
+              <strong>
+                <CountedValue value={99} current={sequence.score} unit="%" />
+              </strong>
+              <small>cocok</small>
+            </span>
           </div>
-          <span className="preview-score">
-            <strong>99%</strong>
-            <small>cocok</small>
-          </span>
         </div>
         <div className="preview-tags">
-          <span className="pill">Basis Data</span>
-          <span className="pill">Malam</span>
+          <span className="pill" data-shown={sequence.chips >= 1}>Basis Data</span>
+          <span className="pill" data-shown={sequence.chips >= 2}>Malam</span>
         </div>
       </article>
       <span className="preview-float">
         <CalendarDays size={18} /> Malam · Online
       </span>
+      {sequence.available && (
+        <button
+          type="button"
+          className="preview-motion-toggle"
+          onClick={() => sequence.setPaused(!sequence.paused)}
+        >
+          {sequence.paused ? 'Putar animasi' : 'Jeda animasi'}
+        </button>
+      )}
     </div>
   )
 }
 
 export default function Landing() {
   const [menu, setMenu] = useState(false)
+  const reveal = useReveal<HTMLElement>()
   return (
     <>
       <header className="landing-nav">
@@ -189,7 +228,7 @@ export default function Landing() {
         </div>
       </header>
 
-      <main id="main">
+      <main id="main" ref={reveal}>
         <section className="hero">
           <div className="wrap hero-grid">
             <div className="hero-copy">
@@ -254,11 +293,11 @@ export default function Landing() {
         <section className="section wrap" id="cara">
           <header className="section-heading">
             <p className="eyebrow">Cara kerja</p>
-            <h2>Dari cari teman sampai belajar bareng</h2>
+            <h2 data-reveal>Dari cari teman sampai belajar bareng</h2>
           </header>
           <ol className="steps">
             {steps.map(([title, detail, Icon], index) => (
-              <li key={title}>
+              <li key={title} data-reveal style={revealDelay(index)}>
                 <span className="step-icon">
                   <Icon size={23} />
                   <b>{index + 1}</b>
@@ -274,11 +313,11 @@ export default function Landing() {
           <div className="wrap">
             <header className="section-heading">
               <p className="eyebrow">Fitur utama</p>
-              <h2>Mulai dari yang perlu kamu pelajari</h2>
+              <h2 data-reveal>Mulai dari yang perlu kamu pelajari</h2>
             </header>
             <div className="grid-three">
-              {features.map(([title, detail, Icon, tone]) => (
-                <article className="card feature" key={title}>
+              {features.map(([title, detail, Icon, tone], index) => (
+                <article className="card feature" key={title} data-reveal style={revealDelay(index)}>
                   <span className={`tile ${tone}`}>
                     <Icon size={24} />
                   </span>
@@ -292,11 +331,11 @@ export default function Landing() {
 
         <section className="section wrap">
           <header className="section-heading">
-            <h2>Teman belajar di setiap semester</h2>
+            <h2 data-reveal>Teman belajar di setiap semester</h2>
           </header>
           <div className="grid-three">
             {audiences.map(([title, detail, Icon]) => (
-              <article className="audience" key={title}>
+              <article className="audience" key={title} data-reveal>
                 <Icon size={26} />
                 <h3>{title}</h3>
                 <p>{detail}</p>
@@ -309,10 +348,10 @@ export default function Landing() {
           <div className="wrap">
             <header className="section-heading">
               <p className="eyebrow">Paket</p>
-              <h2>Mulai dengan Gratis</h2>
+              <h2 data-reveal>Mulai dengan Gratis</h2>
             </header>
             <div className="grid-two narrow">
-              <article className="card feature">
+              <article className="card feature" data-reveal>
                 <h3>Gratis</h3>
                 <p className="price">Rp0</p>
                 <p>
@@ -322,7 +361,7 @@ export default function Landing() {
                   Daftar gratis <ArrowRight size={17} />
                 </Link>
               </article>
-              <article className="card feature premium">
+              <article className="card feature premium" data-reveal style={revealDelay(1)}>
                 <span className="pill demo">Asumsi uji harga</span>
                 <h3>Premium</h3>
                 <p className="price">
@@ -340,7 +379,7 @@ export default function Landing() {
         <section className="section wrap narrow" id="faq">
           <header className="section-heading">
             <CircleHelp size={28} />
-            <h2>Pertanyaan umum</h2>
+            <h2 data-reveal>Pertanyaan umum</h2>
           </header>
           <div className="stack">
             {questions.map(([question, answer]) => (

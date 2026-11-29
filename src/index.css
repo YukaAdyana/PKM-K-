@@ -48,7 +48,8 @@ svg { flex: none; }
 .card { background: var(--white); border: 3px solid var(--border); border-radius: 24px; box-shadow: inset 0 -3px 8px #ede9fe66, 0 6px 0 #dce2fc, 0 12px 27px #2d23700a; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: #e9edff; border: 1px solid #c7d2fe; color: #37308c; font-weight: 900; font-size: .8rem; line-height: 1.3; }
 .pill.demo { color: #78350f; background: #ffedd5; border-color: #fed7aa; }
-.pill.success, .status-diterima, .status-selesai { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
+.pill.success, .status-diterima { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
+.status-selesai { color: #14532d; background: #d1fae5; border-color: #a7f3d0; }
 .status-ditolak, .status-dibatalkan { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
 .status-menunggu { color: #78350f; background: #fef3c7; border-color: #fde68a; }
 .btn { min-height: 51px; max-width: 100%; padding: 9px 18px; border-radius: 16px; border: 3px solid var(--btn-edge, #3d32b9); background: var(--btn-bg, var(--primary)); color: var(--btn-ink, white); display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-weight: 900; line-height: 1.23; text-align: center; box-shadow: inset 0 2px 0 #fff4, 0 4px 0 var(--btn-shadow, #302780); transition: transform .2s ease-out, box-shadow .2s ease-out; }
@@ -277,8 +278,6 @@ legend { padding: 0 0 5px; font-weight: 900; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .hero-preview { animation: arrive .42s ease-out both; }
-  @keyframes arrive { from { opacity: .5; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -354,3 +353,125 @@ blockquote { padding-left: 12px; border-left: 3px solid var(--border); }
 .progress-box progress::-webkit-progress-bar { background: #e4e9fa; }
 .progress-box progress::-webkit-progress-value { background: var(--primary); border-radius: 99px; }
 .progress-box progress::-moz-progress-bar { background: var(--primary); border-radius: 99px; }
+
+.preview-type, .preview-answer, .match-read-content { display: grid; }
+.preview-type > *, .preview-answer > *, .match-read-content > *, .motion-value > * { grid-area: 1 / 1; }
+.motion-value { display: inline-grid; font-variant-numeric: tabular-nums; }
+.preview-score .motion-value { text-align: center; }
+.preview-typed, .motion-counter { display: none; }
+.preview-caret { position: relative; }
+.preview-caret::after {
+  content: '';
+  position: absolute;
+  margin-inline-start: 2px;
+  width: 2px;
+  height: 1em;
+  background: currentColor;
+}
+.preview-remainder::after { content: attr(data-remainder); }
+.motion-dots { display: inline-flex; flex: none; gap: 5px; align-items: center; }
+.motion-dots > span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.preview-answer > .motion-dots { display: none; place-self: center; margin-top: 13px; color: #4338ca; }
+.preview-motion-toggle {
+  display: none;
+  position: absolute;
+  bottom: 2%;
+  left: 3%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  color: white;
+  background: #34288f;
+  font-size: .75rem;
+  font-weight: 800;
+}
+.match-read-label { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.js-motion .match-read-label[data-reading=true] { opacity: 0; }
+.load-skeleton-lines {
+  height: 1.56em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.load-skeleton-lines > span { width: min(55%, 180px); height: 6px; border-radius: 99px; background: #d8b68d; }
+.load-skeleton-lines > span:last-child { width: min(35%, 115px); }
+.metric-progress { position: relative; }
+.metric-progress-fill, .session-status-previous { display: none; }
+.session-status { position: relative; }
+.session-status > span:last-child { position: relative; }
+
+@keyframes motion-enter { from { opacity: 0; translate: 0 var(--enter-offset, -12px); } }
+@keyframes motion-fade-in { from { opacity: 0; } }
+@keyframes motion-fade-out { to { opacity: 0; } }
+@keyframes preview-float { to { translate: 0 -3px; } }
+@keyframes motion-dim { to { opacity: .45; } }
+@keyframes motion-dot { to { opacity: .55; scale: .68; } }
+@keyframes step-bounce {
+  45% { translate: 0 -4px; scale: 1.04; }
+  75% { translate: 0 1px; scale: .98; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js-motion :is(.preview-typed, .motion-counter) { display: block; }
+  .js-motion .preview-answer > .motion-dots { display: inline-flex; }
+  .js-motion .preview-type [data-typing=true],
+  .js-motion .preview-remainder,
+  .js-motion .motion-space { opacity: 0; }
+  .js-motion .hero-preview:where([data-phase=enter]) .preview-window { animation: motion-enter 400ms ease-out both; }
+  .js-motion .hero-preview[data-phase]:not([data-phase=static]) :is(.preview-result, .preview-tags .pill)[data-shown=false] { opacity: 0; }
+  .js-motion .hero-preview:where([data-phase=sequence]) :where(.preview-result, .preview-tags .pill)[data-shown=true] { animation: motion-enter 300ms ease-out backwards; }
+  .js-motion .preview-motion-toggle { display: block; }
+  .js-motion .hero-preview:where(:not([data-phase=static])) :is(.preview-spark, .preview-float) { animation: preview-float 600ms ease-out var(--float-delay, 0ms) infinite alternate; }
+  .preview-float { --float-delay: -420ms; }
+  .spark-two { --float-delay: -760ms; }
+  .js-motion .preview-caret::after { animation: motion-dim 450ms ease-out infinite alternate; }
+  .js-motion .motion-dots > span { animation: motion-dot 500ms ease-out infinite alternate; }
+  .motion-dots > span:nth-child(2) { animation-delay: -150ms; }
+  .motion-dots > span:nth-child(3) { animation-delay: -300ms; }
+  .js-motion .hero-preview[data-playing=false] *,
+  .js-motion .hero-preview[data-playing=false] .preview-caret::after { animation-play-state: paused; }
+
+  .js-motion [data-reveal] { --enter-offset: 16px; }
+  .js-motion [data-reveal=pending] { opacity: 0; }
+  .js-motion [data-reveal=shown] { animation: motion-enter 350ms ease-out var(--reveal-delay, 0ms) backwards; }
+  .js-motion .steps [data-reveal=shown] .step-icon { animation: step-bounce 320ms ease-out calc(var(--reveal-delay, 0ms) + 90ms); }
+  .faq summary svg { transition: transform 200ms ease-out; }
+
+  .js-motion .match-results > .person-card { animation: motion-enter 320ms ease-out var(--result-delay, 0ms) backwards; }
+  .js-motion .route-content { --enter-offset: 8px; animation: motion-enter 220ms ease-out; }
+  .js-motion :is([data-reveal], .match-results > .person-card, .route-content):focus-within {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+  .js-motion .motion-success { --enter-offset: 6px; animation: motion-enter 240ms ease-out; }
+  .js-motion .motion-error { animation: motion-fade-in 200ms ease-out; }
+  .js-motion .load-skeleton-lines { animation: motion-dim 600ms ease-out infinite alternate; }
+  .js-motion [data-loop-playing=false] :is(.motion-dots > span, .load-skeleton-lines) { animation-play-state: paused; }
+  .js-motion .metric-progress[data-filling=true] { border-radius: 99px; background: #e4e9fa; }
+  .js-motion .metric-progress[data-filling=true] progress { opacity: 0; }
+  .js-motion .metric-progress-fill {
+    display: block;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(100% * var(--fill));
+    border-radius: 99px;
+    background: var(--primary);
+    transform-origin: left center;
+  }
+  .js-motion .session-status-previous {
+    display: block;
+    position: absolute;
+    inset: -1px;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: inherit;
+    animation: motion-fade-out 280ms ease-out forwards;
+    pointer-events: none;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:is(a[href], button, :has(> a.btn[href])) { transition: transform 200ms ease-out; }
+  .card:is(a[href]:hover, button:hover:not(:disabled), :has(> a.btn[href]:hover)) { transform: translateY(-3px); }
+}

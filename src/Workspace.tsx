@@ -18,10 +18,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { roleHome, roleLogin, roleLabel, type User } from './models'
 import { api, errorText } from './service'
 import { Brand } from './ui'
+import { useLoopPlayback } from './motion'
 
 type Item = [path: string, label: string, icon: LucideIcon]
 const menteeLinks: Item[] = [
@@ -58,6 +59,7 @@ function Workspace({ user, signOut, items }: LayoutProps & { items: Item[] }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   async function logout() {
     setBusy(true)
     setError('')
@@ -124,12 +126,10 @@ function Workspace({ user, signOut, items }: LayoutProps & { items: Item[] }) {
           ))}
         </nav>
         <main id="main" className="app-main">
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          <Outlet />
+          <ActionMessage error={error} />
+          <div className="route-content" key={pathname}>
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
@@ -152,6 +152,18 @@ export function AdminLayout(props: LayoutProps) {
   return <Workspace {...props} items={adminLinks} />
 }
 
+function LoadSkeleton() {
+  const { ref, playing } = useLoopPlayback<HTMLDivElement>()
+  return (
+    <div className="note load-skeleton" role="status" ref={ref} data-loop-playing={playing}>
+      <span className="sr-only">Memuat data…</span>
+      <div className="load-skeleton-lines" aria-hidden="true">
+        <span /><span />
+      </div>
+    </div>
+  )
+}
+
 export function LoadState({
   loading,
   error,
@@ -163,15 +175,10 @@ export function LoadState({
   retry?: () => void
   children?: ReactNode
 }) {
-  if (loading)
-    return (
-      <p className="note" role="status">
-        Memuat data…
-      </p>
-    )
+  if (loading) return <LoadSkeleton />
   if (error)
     return (
-      <div className="stack error">
+      <div className="stack error motion-error">
         <p role="alert">{error}</p>
         {retry && (
           <div>
@@ -216,12 +223,12 @@ export function ActionMessage({
   return (
     <>
       {error && (
-        <p className="error" role="alert">
+        <p className="error motion-error" role="alert">
           {error}
         </p>
       )}
       {message && (
-        <p className="note" role="status">
+        <p className="note motion-success" role="status">
           {message}
         </p>
       )}

@@ -7,6 +7,7 @@ import {
   wibDate,
   type Session,
   type SessionAction,
+  type Status,
 } from './models'
 import { api, useAction, useData } from './service'
 import { Choices, Field, Heading } from './ui'
@@ -80,10 +81,14 @@ function SessionCard({
   session,
   mentor,
   reload,
+  previousStatus,
+  onStatusAnimated,
 }: {
   session: Session
   mentor: boolean
   reload: () => void
+  previousStatus?: Status
+  onStatusAnimated: (id: string, status: Status) => void
 }) {
   const [panel, setPanel] = useState<'reject' | 'reschedule' | 'review'>()
   const action = useAction(reload)
@@ -117,8 +122,16 @@ function SessionCard({
         </div>
         <div className="cluster">
           <Example />
-          <span className={'pill status-' + session.status}>
-            {session.status}
+          <span className={'pill session-status status-' + session.status}>
+            {previousStatus && (
+              <span
+                key={previousStatus + '-' + session.status}
+                className={'session-status-previous status-' + previousStatus}
+                aria-hidden="true"
+                onAnimationEnd={() => onStatusAnimated(session.id, previousStatus)}
+              />
+            )}
+            <span>{session.status}</span>
           </span>
         </div>
       </div>
@@ -297,6 +310,28 @@ export function Sessions({ mentor = false }: { mentor?: boolean }) {
     (mentor ? '/mentor' : '/mentee') + '/sessions',
   )
   const [history, setHistory] = useState(false)
+  const [snapshot, setSnapshot] = useState<{
+    data?: Session[]
+    previousStatuses: Map<string, Status>
+  }>(() => ({ previousStatuses: new Map() }))
+  if (snapshot.data !== request.data) {
+    const lastStatuses = new Map(snapshot.data?.map(({ id, status }) => [id, status]))
+    const previousStatuses = new Map<string, Status>()
+    for (const { id, status } of request.data ?? []) {
+      const lastStatus = lastStatuses.get(id)
+      const previous = lastStatus === status ? snapshot.previousStatuses.get(id) : lastStatus
+      if (previous) previousStatuses.set(id, previous)
+    }
+    setSnapshot({ data: request.data, previousStatuses })
+  }
+  function finishStatusAnimation(id: string, status: Status) {
+    setSnapshot((latest) => {
+      if (latest.previousStatuses.get(id) !== status) return latest
+      const previousStatuses = new Map(latest.previousStatuses)
+      previousStatuses.delete(id)
+      return { ...latest, previousStatuses }
+    })
+  }
   const shown =
     request.data?.filter((session) => history !== isUpcoming(session)) ?? []
   return (
@@ -308,9 +343,7 @@ export function Sessions({ mentor = false }: { mentor?: boolean }) {
       </Heading>
       {!mentor && location.state?.booked && (
         <>
-          <p className="note" role="status">
-            Pengajuan sesi berhasil dikirim.
-          </p>
+          <ActionMessage message="Pengajuan sesi berhasil dikirim." />
           <SurveyPrompt task="book" />
         </>
       )}
@@ -340,6 +373,8 @@ export function Sessions({ mentor = false }: { mentor?: boolean }) {
               session={session}
               mentor={mentor}
               reload={request.reload}
+              previousStatus={snapshot.previousStatuses.get(session.id)}
+              onStatusAnimated={finishStatusAnimation}
             />
           ))
         ) : (
